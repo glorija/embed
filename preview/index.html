@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Universal Player — testna stranica</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#9aabc2;--line:#26364d;--accent:#8b7cff}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26365b 0,transparent 55%),var(--bg);color:#f4f7fb;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(100% - 32px,980px);margin:0 auto;padding:34px 0 56px}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:34px}
+    .logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#9c8cff,#4d70dc);display:grid;place-items:center;font-size:20px}
+    header strong{display:block;font-size:16px} header small{color:var(--muted)}
+    h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:0 0 12px;letter-spacing:-.03em}
+    .lead{color:var(--muted);max-width:680px;margin:0 0 26px}
+    .panel{background:rgba(19,30,48,.92);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);box-shadow:0 18px 60px #0005}
+    label{display:block;font-weight:650;margin-bottom:9px}
+    .controls{display:flex;gap:10px}
+    input{min-width:0;flex:1;background:#0b1423;border:1px solid #34465f;border-radius:10px;color:#fff;padding:13px 14px;font:inherit}
+    button{border:0;border-radius:10px;background:var(--accent);color:white;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+    button:hover{filter:brightness(1.12)}
+    .samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+    .samples button{background:#263650;border:1px solid #3b4e6b;padding:7px 11px;font-size:13px}
+    #player{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
+    #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
+    #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
+    .note{margin-top:20px;padding:14px 16px;border:1px solid #34465f;border-radius:12px;color:#bdcbe0;font-size:14px}
+    .note strong{color:#fff}
+    footer{margin-top:22px;color:#71839e;font-size:12px;text-align:center}
+    @media(max-width:620px){main{width:min(100% - 22px,980px);padding-top:22px}.controls{flex-direction:column}.controls button{width:100%}.panel{padding:14px}header{margin-bottom:26px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><div class="logo">▶</div><div><strong>Video Prevoditelj</strong><small>Universal Embed Player · razvojni pregled</small></div></header>
+  <h1>Jedan player.<br>Više video izvora.</h1>
+  <p class="lead">Testna stranica za pregled ujedinjenog playera. Zalijepi poveznicu na podržani video ili odaberi ogledni primjer.</p>
+  <section class="panel">
+    <label for="video-url">Poveznica na video</label>
+    <div class="controls"><input id="video-url" type="url" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" placeholder="https://www.youtube.com/watch?v=…"><button id="load">Pokreni player</button></div>
+    <div class="samples">
+      <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
+      <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
+    </div>
+    <div id="player" aria-label="Video player"></div>
+    <p id="status" role="status">Učitavanje playera…</p>
+    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere; DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
+  </section>
+  <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
+</main>
+<script type="module">
+  const status = document.querySelector('#status');
+  const input = document.querySelector('#video-url');
+  const mount = document.querySelector('#player');
+  let createPlayer;
+  try {
+    ({ createPlayer } = await import('https://cdn.jsdelivr.net/gh/glorija/embed@integrate-universal-embed-player/vendor/universal-embed-player/src/index.js'));
+    status.textContent = 'Player je učitan. Odaberi ogledni video ili zalijepi svoju poveznicu.';
+  } catch (error) {
+    status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
+  }
+  function load(url) {
+    if (!createPlayer) return;
+    if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
+    try {
+      mount.innerHTML = '';
+      status.textContent = 'Priprema playera…';
+      const player = createPlayer(mount, {
+        url,
+        controls: true,
+        shield: true,
+        loadingSpinner: true,
+        theme: { primaryColor: '#8b7cff', accentColor: '#ffffff', barBackground: 'rgba(10,15,28,.78)', barRadius: '12px' },
+        onEvent: (event) => {
+          if (event.type === 'error') status.textContent = 'Greška: ' + (event.message || event.code || 'nepoznata greška');
+          else if (event.type === 'ready') status.textContent = 'Player je spreman · izvor: ' + (event.provider || 'video');
+          else if (event.type === 'play') status.textContent = 'Reprodukcija je pokrenuta.';
+          else if (event.type === 'ended') status.textContent = 'Video je završio.';
+        }
+      });
+      player.ready?.then(() => { if (status.textContent === 'Priprema playera…') status.textContent = 'Player je spreman.'; });
+    } catch (error) {
+      status.textContent = 'Greška: ' + (error?.message || error);
+    }
+  }
+  document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
+  document.querySelectorAll('[data-url]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.url; load(input.value); }));
+  if (createPlayer) load(input.value.trim());
+</script>
+</body>
+</html>
