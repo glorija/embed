@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Video Prevoditelj – Universal Player</title>
+  <link rel="stylesheet" href="./player.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="brand-mark">▶</div>
+      <div><strong>Video Prevoditelj</strong><span>Universal Player · testna verzija</span></div>
+    </header>
+    <section class="intro">
+      <h1>Jedan player. Više video servisa.</h1>
+      <p>Zalijepite poveznicu na video s podržanog servisa.</p>
+    </section>
+    <form id="url-form" class="url-form">
+      <label for="video-url">Poveznica na video</label>
+      <div class="input-row">
+        <input id="video-url" type="url" placeholder="https://youtu.be/… ili https://t.me/…" required>
+        <button type="submit">Otvori video</button>
+      </div>
+    </form>
+    <section id="player" class="player" aria-live="polite">
+      <div class="empty-state"><span class="play">▶</span><strong>Player je spreman</strong><span>Unesite poveznicu iznad.</span></div>
+    </section>
+    <p id="status" class="status" role="status">Podržani prototip: YouTube, javne Telegram objave i izravne video datoteke. DTube adapter čeka potvrdu novog playback sučelja.</p>
+    <footer>Razvojna verzija · ne mijenja produkcijsku web-stranicu Video Prevoditelj.</footer>
+  </main>
+  <script src="./player.js"></script>
+</body>
+</html>
