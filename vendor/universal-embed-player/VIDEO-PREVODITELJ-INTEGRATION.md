@@ -16,9 +16,22 @@ its own integration and deployment.
 
 ## Current status
 
-This is a source import only. It has not yet been wired into the existing
-`universal/` prototype, and no browser or build test has been run from this
-repository. Existing prototype files remain untouched.
+This is a source import for evaluation. It has not yet been wired into the existing
+`universal/` prototype. Existing prototype files remain untouched.
+
+## Verification status (2026-12-20)
+
+The imported package was tested from a local clone of this branch on Windows
+(Node.js 26.15.1, npm 11.21.3):
+
+- `npm ci` completed successfully (66 packages installed; npm reported 6 high-severity audit findings).
+- `npm test` passed: 90 tests, 0 failures, 0 skipped.
+- `npm run build` completed successfully.
+- `npm run build:types` completed successfully.
+
+These checks were run locally, not by GitHub Actions. The separate
+`preview/index.html` test page has been committed, but its browser playback
+and its Vercel deployment have not yet been verified.
 
 ## Adaptation work still required
 
