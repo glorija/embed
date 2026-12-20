@@ -1,0 +1,34 @@
+# Integration notes — Video Prevoditelj
+
+This directory contains an unmodified source snapshot of the upstream
+`universal-embed-player` project, imported for evaluation and adaptation.
+
+- Upstream: https://github.com/abdul-karim-mia/universal-embed-player
+- Upstream ref: `main`
+- Imported as: `vendor/universal-embed-player/`
+- Upstream license: MIT (see `LICENSE` in this directory)
+- Upstream package version at import: 0.2.0
+
+The source library, framework adapters, tests, build scripts, package metadata,
+and lockfile are preserved under this directory. The upstream marketing/demo
+site and CI/publishing workflows were not copied; this repository will own
+its own integration and deployment.
+
+## Current status
+
+This is a source import only. It has not yet been wired into the existing
+`universal/` prototype, and no browser or build test has been run from this
+repository. Existing prototype files remain untouched.
+
+## Adaptation work still required
+
+1. Test the upstream build and test suite in a clean Node.js environment.
+2. Connect its player API to the existing standalone prototype or decide
+   whether to replace that prototype with the upstream Web Component.
+3. Implement and verify Telegram support.
+4. Investigate the current DTube watch-page playback contract before writing
+   a DTube adapter. Do not guess media or iframe URLs.
+5. Test the providers we actually intend to publish and document any
+   embedding/authentication restrictions.
+
+Keep the upstream MIT copyright and license notice with the imported code.
