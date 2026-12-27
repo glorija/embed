@@ -26,9 +26,12 @@
     #player{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
-    #fallback{margin:12px 2px 0;padding:14px 16px;border:1px solid #6657c8;border-radius:12px;background:#211d3d;color:#e8e4ff}
+    #fallback{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 35%,#30265a 0,transparent 58%),#090d16;color:#f4f1ff;text-align:center}
     #fallback[hidden]{display:none}
-    #fallback a{display:inline-block;margin-top:8px;color:#fff;background:#6554d8;padding:9px 14px;border-radius:9px;font-weight:700;text-decoration:none}
+    .fallback-content{width:min(100%,520px)}
+    .fallback-content strong{font-size:clamp(18px,3vw,25px);line-height:1.25}
+    .fallback-content p{color:#c1c8d8;margin:12px 0 20px}
+    #fallback a{display:inline-block;color:#fff;background:#7564ed;padding:11px 18px;border-radius:10px;font-weight:750;text-decoration:none}
     #fallback a:hover{filter:brightness(1.15)}
     .note{margin-top:20px;padding:14px 16px;border:1px solid #34465f;border-radius:12px;color:#bdcbe0;font-size:14px}
     .note strong{color:#fff}
@@ -48,9 +51,16 @@
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
     </div>
-    <div id="player" aria-label="Video player"></div>
+    <div id="player" aria-label="Video player">
+      <div id="fallback" role="status" hidden>
+        <div class="fallback-content">
+          <strong>Ovaj video nije dostupan za reprodukciju na drugim web-stranicama.</strong>
+          <p>Vlasnik je ograničio ugrađenu reprodukciju. Video možeš pogledati izravno na YouTubeu.</p>
+          <a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">Otvori na YouTubeu ↗</a>
+        </div>
+      </div>
+    </div>
     <p id="status" role="status">Učitavanje playera…</p>
-    <div id="fallback" role="status" hidden>Ovaj video ne dopušta reprodukciju na drugim web-stranicama. Možeš ga otvoriti izravno na YouTubeu.<br><a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">Otvori video na YouTubeu</a></div>
     <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere; DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
