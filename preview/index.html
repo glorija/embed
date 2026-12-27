@@ -56,6 +56,7 @@
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
       <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
+      <button type="button" id="dtube-legacy-test">DTube službeni embed · test</button>
     </div>
     <div id="player-frame" aria-label="Video player">
       <div id="player"></div>
@@ -160,6 +161,25 @@
       status.textContent = 'Greška: ' + (error?.message || error);
     }
   }
+  document.querySelector('#dtube-legacy-test').addEventListener('click', () => {
+    const author = 'glorija';
+    const permlink = '6vehKX6Eadm1oiatXATGwv';
+    mount.innerHTML = '';
+    document.querySelector('#player-frame').classList.remove('rumble-mask-test');
+    fallback.hidden = true;
+    status.textContent = 'Testiram službeni DTube embed player…';
+    const frame = document.createElement('iframe');
+    frame.src = 'https://emb.d.tube/#!/' + author + '/' + permlink + '/false/false';
+    frame.title = 'DTube službeni embed test';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
+    frame.addEventListener('load', () => { status.textContent = 'DTube embed stranica je odgovorila; provjeri prikazuje li video.'; });
+    frame.addEventListener('error', () => { status.textContent = 'DTube embed se nije uspio učitati.'; });
+    mount.appendChild(frame);
+    input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
+  });
   document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
   document.querySelectorAll('[data-url]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.url; load(input.value, button.dataset.rumbleMask === "true"); }));
