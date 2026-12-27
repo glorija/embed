@@ -605,3 +605,35 @@ test('seo: stringifyForScriptTag escapes "<" to prevent premature script closure
     description: '</script><script>alert(1)</script>',
   });
 });
+
+
+// ---------------------------------------------------------------------------
+// Rumble — official embed URLs only. Ordinary page slugs are not embed IDs.
+// ---------------------------------------------------------------------------
+test('rumble: official embed URL preserves publisher parameter and starts at beginning', () => {
+  const url = 'https://rumble.com/embed/v7iehq2/?pub=4';
+  const r = resolveSource(url);
+  assert.equal(r.provider, 'rumble');
+  assert.equal(r.type, 'iframe');
+  assert.equal(r.id, 'v7iehq2');
+  assert.equal(r.embedUrl, url);
+  assert.equal(r.stability, 'experimental');
+  assert.equal(new URL(r.embedUrl).searchParams.has('start'), false);
+});
+
+test('rumble: official embed URL preserves an explicit start option when supplied', () => {
+  const url = 'https://rumble.com/embed/v7iehq2/?pub=4&start=189';
+  const r = resolveSource(url);
+  assert.equal(r.provider, 'rumble');
+  assert.equal(new URL(r.embedUrl).searchParams.get('start'), '189');
+});
+
+test('rumble: ordinary video page is not guessed from its page slug', () => {
+  const r = resolveSource('https://rumble.com/v7kkunk-example-video.html');
+  assert.equal(r, null);
+});
+
+test('rumble: rejects unrelated hosts and malformed embed paths', () => {
+  assert.equal(resolveSource('https://example.com/embed/v7iehq2/?pub=4'), null);
+  assert.equal(resolveSource('https://rumble.com/embed/%22%3E%3Cscript%3E'), null);
+});
