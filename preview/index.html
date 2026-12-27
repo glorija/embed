@@ -23,14 +23,11 @@
     button:hover{filter:brightness(1.12)}
     .samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
     .samples button{background:#263650;border:1px solid #3b4e6b;padding:7px 11px;font-size:13px}
-    #player-frame{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
-    /* Facebook does not expose source dimensions; let the viewer choose the display ratio. */
-    #facebook-format-control{display:none;align-items:center;gap:10px;margin:0 0 14px;color:var(--muted);font-size:14px}
-    #facebook-format-control select{background:#0b1423;border:1px solid #34465f;border-radius:9px;color:#fff;padding:9px 12px;font:inherit}
-    #player-frame.facebook-reel-portrait{width:min(100%,420px);aspect-ratio:9/16;margin-inline:auto}
-    #player-frame.facebook-reel-4x3{width:100%;aspect-ratio:4/3;margin-inline:auto}
-    #player-frame.facebook-reel-16x9{width:100%;aspect-ratio:16/9;margin-inline:auto}
-    #player-frame.facebook-reel-205x1{width:100%;aspect-ratio:2.05/1;margin-inline:auto}
+    #player-frame{width:100%;aspect-ratio:var(--player-aspect-ratio,16/9);background:#05080e;border-radius:13px;overflow:hidden;position:relative}
+    /* Shared format control: manual ratios apply to every supported source; Auto uses file metadata when available. */
+    #video-format-control{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:14px}
+    #video-format-control select{background:#0b1423;border:1px solid #34465f;border-radius:9px;color:#fff;padding:9px 12px;font:inherit}
+    #player-frame.ratio-portrait{width:min(100%,420px);margin-inline:auto}
     #player{position:absolute;inset:0;width:100%;height:100%}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #player-frame.rumble-mask-test:before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:40px;background:#05080e;pointer-events:none}
@@ -73,12 +70,13 @@
       <button type="button" id="dtube-legacy-test">DTube službeni player · test</button>
       <button type="button" data-url="https://t.me/Beyond_theVisible/1223/1252">Telegram testna objava</button>
     </div>
-    <label id="facebook-format-control" for="facebook-format">Format Facebook videa
-      <select id="facebook-format">
+    <label id="video-format-control" for="video-format">Format prikaza videa
+      <select id="video-format">
+        <option value="auto">Automatski</option>
         <option value="9:16">Uspravni · 9:16</option>
         <option value="4:3">Klasični · 4:3</option>
         <option value="16:9">Široki · 16:9</option>
-          <option value="2.05:1">Filmski · 2,05:1</option>
+        <option value="2.05:1">Filmski · 2,05:1</option>
       </select>
     </label>
     <div id="player-frame" aria-label="Video player">
@@ -109,6 +107,7 @@
   let createPlayer;
   let inspectDirectMedia;
   let formatMediaCheck;
+  let detectedAspectRatio = 16 / 9;
 
   function getYouTubeWatchUrl(value) {
     try {
@@ -168,18 +167,30 @@
     } catch { return false; }
   }
 
-  function applyFacebookFormat() {
+  function setPlayerAspectRatio(width, height) {
     const playerFrame = document.querySelector('#player-frame');
-    const format = document.querySelector('#facebook-format').value;
-    playerFrame.classList.remove('facebook-reel-portrait', 'facebook-reel-4x3', 'facebook-reel-16x9', 'facebook-reel-205x1');
-    const classByFormat = { '9:16': 'facebook-reel-portrait', '4:3': 'facebook-reel-4x3', '16:9': 'facebook-reel-16x9', '2.05:1': 'facebook-reel-205x1' };
-    playerFrame.classList.add(classByFormat[format] || classByFormat['9:16']);
+    const ratio = width / height;
+    playerFrame.style.setProperty('--player-aspect-ratio', `${width} / ${height}`);
+    playerFrame.classList.toggle('ratio-portrait', ratio < 1);
+  }
+
+  function applyVideoFormat() {
+    const format = document.querySelector('#video-format').value;
+    const ratios = {
+      '9:16': [9, 16],
+      '4:3': [4, 3],
+      '16:9': [16, 9],
+      '2.05:1': [2.05, 1]
+    };
+    const ratio = ratios[format];
+    if (ratio) setPlayerAspectRatio(ratio[0], ratio[1]);
+    else setPlayerAspectRatio(detectedAspectRatio, 1);
   }
 
   function loadFacebookVideo(value) {
     const playerFrame = document.querySelector('#player-frame');
-    document.querySelector('#facebook-format-control').style.display = 'flex';
-    applyFacebookFormat();
+    document.querySelector('#video-format-control').style.display = 'flex';
+    applyVideoFormat();
     playerFrame.classList.remove('telegram-post', 'rumble-mask-test');
     mount.innerHTML = '';
     const frame = document.createElement('iframe');
@@ -205,10 +216,17 @@
     try {
       mount.innerHTML = '';
       const playerFrame = document.querySelector("#player-frame");
-      playerFrame.classList.remove("telegram-post", "facebook-reel-portrait", "facebook-reel-4x3", "facebook-reel-16x9");
-      document.querySelector('#facebook-format-control').style.display = 'none';
+      playerFrame.classList.remove("telegram-post", "ratio-portrait");
+      detectedAspectRatio = 16 / 9;
+      playerFrame.style.removeProperty("--player-aspect-ratio");
+      document.querySelector("#video-format-control").style.display = "flex";
+      applyVideoFormat();
       playerFrame.classList.toggle("rumble-mask-test", rumbleMask && /^https?:\/\/rumble\.com\/embed\//i.test(url));
-      if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i.test(url)) playerFrame.classList.add("telegram-post");
+      if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i.test(url)) {
+        playerFrame.classList.add("telegram-post");
+        playerFrame.classList.remove("ratio-portrait");
+        document.querySelector("#video-format-control").style.display = "none";
+      }
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       compatibility.textContent = 'Provjeravam dostupnost i kompatibilnost izvora…';
@@ -243,6 +261,10 @@
       }
       if (inspectDirectMedia && formatMediaCheck) {
         const check = await inspectDirectMedia(url);
+        if (check.kind === 'direct' && check.check === 'ok' && check.width && check.height) {
+          detectedAspectRatio = check.width / check.height;
+          if (document.querySelector('#video-format').value === 'auto') applyVideoFormat();
+        }
         compatibility.textContent = [conversionMessage, formatMediaCheck(check)].filter(Boolean).join(' ');
       } else if (conversionMessage) {
         compatibility.textContent = conversionMessage;
@@ -271,7 +293,11 @@
   document.querySelector('#dtube-legacy-test').addEventListener('click', () => {
     const dtubePlayerUrl = 'https://play.d.tube/?v=2ffb57f4-b6aa-4a3c-9912-1b74a334662d';
     mount.innerHTML = '';
-    document.querySelector('#player-frame').classList.remove('rumble-mask-test', 'telegram-post');
+    const playerFrame = document.querySelector('#player-frame');
+    playerFrame.classList.remove('rumble-mask-test', 'telegram-post');
+    document.querySelector('#video-format-control').style.display = 'flex';
+    detectedAspectRatio = 16 / 9;
+    applyVideoFormat();
     fallback.hidden = true;
     status.textContent = 'Učitavam službeni DTube player…';
     const frame = document.createElement('iframe');
@@ -286,7 +312,7 @@
     mount.appendChild(frame);
     input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
   });
-  document.querySelector('#facebook-format').addEventListener('change', applyFacebookFormat);
+  document.querySelector('#video-format').addEventListener('change', applyVideoFormat);
   document.querySelector('#facebook-help-test').addEventListener('click', () => {
     input.focus();
     input.placeholder = 'Zalijepi javnu Facebook video poveznicu…';
