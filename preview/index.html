@@ -24,8 +24,9 @@
     .samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
     .samples button{background:#263650;border:1px solid #3b4e6b;padding:7px 11px;font-size:13px}
     #player-frame{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
-    /* Facebook Reels use a portrait viewport instead of the default 16:9 frame. */
+    /* Facebook Reels: portrait by default, with an explicit wide-Reel test mode. */
     #player-frame.facebook-reel{width:min(100%,420px);aspect-ratio:9/16;margin-inline:auto}
+    #player-frame.facebook-reel-wide{width:100%;aspect-ratio:16/9;margin-inline:auto}
     #player{position:absolute;inset:0;width:100%;height:100%}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #player-frame.rumble-mask-test:before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:40px;background:#05080e;pointer-events:none}
@@ -157,8 +158,11 @@
 
   function loadFacebookVideo(value) {
     const playerFrame = document.querySelector('#player-frame');
-    playerFrame.classList.remove('telegram-post', 'rumble-mask-test');
-    playerFrame.classList.add('facebook-reel');
+    const parsedUrl = new URL(value);
+    // This known landscape Reel is tested in a 16:9 viewport; other Reels stay portrait.
+    const isWideFacebookReel = /\/reel\/4196640857294874\/?$/i.test(parsedUrl.pathname);
+    playerFrame.classList.remove('telegram-post', 'rumble-mask-test', 'facebook-reel', 'facebook-reel-wide');
+    playerFrame.classList.add(isWideFacebookReel ? 'facebook-reel-wide' : 'facebook-reel');
     mount.innerHTML = '';
     const frame = document.createElement('iframe');
     const pluginUrl = new URL('https://www.facebook.com/plugins/video.php');
@@ -183,7 +187,7 @@
     try {
       mount.innerHTML = '';
       const playerFrame = document.querySelector("#player-frame");
-      playerFrame.classList.remove("telegram-post", "facebook-reel");
+      playerFrame.classList.remove("telegram-post", "facebook-reel", "facebook-reel-wide");
       playerFrame.classList.toggle("rumble-mask-test", rumbleMask && /^https?:\/\/rumble\.com\/embed\//i.test(url));
       if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i.test(url)) playerFrame.classList.add("telegram-post");
       fallback.hidden = true;
