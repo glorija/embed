@@ -108,7 +108,7 @@ async function handleRumbleOembed(req, res, requestUrl) {
   try { videoUrl = new URL(rawUrl); } catch { return sendJson(res, 400, { error: 'Neispravna Rumble poveznica.' }); }
   const host = videoUrl.hostname.toLowerCase();
   if (videoUrl.protocol !== 'https:' || !(host === 'rumble.com' || host.endsWith('.rumble.com')) ||
-      !/^\/v[^/]+(?:-[^/]*)?\\.html$/i.test(videoUrl.pathname)) {
+      !/^\/v[^/]+(?:-[^/]*)?\.html$/i.test(videoUrl.pathname)) {
     return sendJson(res, 400, { error: 'Dopuštene su samo javne Rumble video poveznice.' });
   }
   try {
