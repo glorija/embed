@@ -1,4 +1,5 @@
 import { resolve as youtube } from './youtube.js';
+import { resolve as dtube } from './dtube.js';
 import { resolve as rumble } from './rumble.js';
 import { resolve as vimeo } from './vimeo.js';
 import { resolve as wistia } from './wistia.js';
@@ -16,6 +17,7 @@ import { resolve as direct } from './direct.js';
 // runs last as the fallback for raw HLS/DASH/MP4 links (plan.md §3 "Fallback rule").
 export const RESOLVERS = [
   youtube,
+  dtube,
   rumble,
   vimeo,
   wistia,
