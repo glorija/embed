@@ -15,10 +15,10 @@ export function resolve(url) {
     return null;
   }
 
-  const host = parsed.hostname.replace(/^www\\./, '').toLowerCase();
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
   if (host !== 'rumble.com') return null;
 
-  const match = parsed.pathname.match(/^\\/embed\\/([^/]+)\\/?$/);
+  const match = parsed.pathname.match(/^\/embed\/([^/]+)\/?$/);
   if (!match || !RUMBLE_ID_RE.test(match[1])) return null;
 
   // Keep Rumble's publisher parameter (e.g. pub=4) and any official options.
