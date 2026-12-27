@@ -29,6 +29,9 @@
     #player-frame.rumble-mask-test:before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:40px;background:#05080e;pointer-events:none}
     #player-frame.rumble-mask-test:after{content:"";position:absolute;z-index:5;right:0;bottom:0;width:128px;height:34px;background:#05080e;border-radius:8px 0 0 0;pointer-events:none}
     #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
+    #player-frame.telegram-post{aspect-ratio:auto;min-height:320px;height:auto;overflow:visible;background:transparent}
+    #player-frame.telegram-post #player{position:relative;inset:auto;width:100%;height:auto;min-height:320px;overflow:visible}
+    #player-frame.telegram-post .uep-telegram-post{min-height:320px}
     #fallback{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 35%,#30265a 0,transparent 58%),#090d16;color:#f4f1ff;text-align:center}
     #fallback[hidden]{display:none}
     .fallback-content{width:min(100%,520px)}
@@ -57,6 +60,7 @@
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
       <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
       <button type="button" id="dtube-legacy-test">DTube službeni player · test</button>
+      <button type="button" data-url="https://t.me/Beyond_theVisible/1223/1252">Telegram testna objava</button>
     </div>
     <div id="player-frame" aria-label="Video player">
       <div id="player"></div>
@@ -69,7 +73,7 @@
       </div>
     </div>
     <p id="status" role="status">Učitavanje playera…</p>
-    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube koristi službeni play.d.tube player preko DTube oEmbed API-ja; testiramo novi format videa. Telegram još nije integriran. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
+    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube koristi službeni play.d.tube player preko DTube oEmbed API-ja. Telegram koristi službeni Telegram post widget; kontrole i izgled objave ostaju Telegramovi. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
 </main>
@@ -137,7 +141,10 @@
     if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
     try {
       mount.innerHTML = '';
-      document.querySelector("#player-frame").classList.toggle("rumble-mask-test", rumbleMask && /^https?:\/\/rumble\.com\/embed\//i.test(url));
+      const playerFrame = document.querySelector("#player-frame");
+      playerFrame.classList.remove("telegram-post");
+      playerFrame.classList.toggle("rumble-mask-test", rumbleMask && /^https?:\/\/rumble\.com\/embed\//i.test(url));
+      if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i.test(url)) playerFrame.classList.add("telegram-post");
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       const player = createPlayer(mount, {
@@ -164,7 +171,7 @@
   document.querySelector('#dtube-legacy-test').addEventListener('click', () => {
     const dtubePlayerUrl = 'https://play.d.tube/?v=2ffb57f4-b6aa-4a3c-9912-1b74a334662d';
     mount.innerHTML = '';
-    document.querySelector('#player-frame').classList.remove('rumble-mask-test');
+    document.querySelector('#player-frame').classList.remove('rumble-mask-test', 'telegram-post');
     fallback.hidden = true;
     status.textContent = 'Učitavam službeni DTube player…';
     const frame = document.createElement('iframe');
