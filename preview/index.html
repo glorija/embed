@@ -123,7 +123,7 @@
     fallback.hidden = false;
   }
   try {
-    ({ createPlayer } = await import('https://cdn.jsdelivr.net/gh/glorija/embed@6d7a801580563766d3315b207fafbe983d420f51/vendor/universal-embed-player/src/index.js'));
+    ({ createPlayer } = await import('./player.js'));
     status.textContent = 'Player je učitan. Odaberi ogledni video ili zalijepi svoju poveznicu.';
   } catch (error) {
     status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
