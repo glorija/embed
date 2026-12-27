@@ -56,7 +56,7 @@
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
       <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
-      <button type="button" id="dtube-legacy-test">DTube službeni embed · test</button>
+      <button type="button" id="dtube-legacy-test">DTube službeni player · test</button>
     </div>
     <div id="player-frame" aria-label="Video player">
       <div id="player"></div>
@@ -69,7 +69,7 @@
       </div>
     </div>
     <p id="status" role="status">Učitavanje playera…</p>
-    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube je u eksperimentalnom testu preko svoje /watch/ poveznice; treba potvrditi dopušta li DTube prikaz u iframeu. Telegram još nije integriran. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
+    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube koristi službeni play.d.tube player preko DTube oEmbed API-ja; testiramo novi format videa. Telegram još nije integriran. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
 </main>
@@ -162,21 +162,20 @@
     }
   }
   document.querySelector('#dtube-legacy-test').addEventListener('click', () => {
-    const author = 'glorija';
-    const permlink = '6vehKX6Eadm1oiatXATGwv';
+    const dtubePlayerUrl = 'https://play.d.tube/?v=2ffb57f4-b6aa-4a3c-9912-1b74a334662d';
     mount.innerHTML = '';
     document.querySelector('#player-frame').classList.remove('rumble-mask-test');
     fallback.hidden = true;
-    status.textContent = 'Testiram službeni DTube embed player…';
+    status.textContent = 'Učitavam službeni DTube player…';
     const frame = document.createElement('iframe');
-    frame.src = 'https://emb.d.tube/#!/' + author + '/' + permlink + '/false/false';
-    frame.title = 'DTube službeni embed test';
+    frame.src = dtubePlayerUrl;
+    frame.title = 'DTube službeni player test';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
-    frame.addEventListener('load', () => { status.textContent = 'DTube embed stranica je odgovorila; provjeri prikazuje li video.'; });
-    frame.addEventListener('error', () => { status.textContent = 'DTube embed se nije uspio učitati.'; });
+    frame.addEventListener('load', () => { status.textContent = 'DTube player se učitao; provjeri reprodukciju videa.'; });
+    frame.addEventListener('error', () => { status.textContent = 'Službeni DTube player se nije uspio učitati.'; });
     mount.appendChild(frame);
     input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
   });
