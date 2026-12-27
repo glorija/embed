@@ -156,9 +156,35 @@
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       compatibility.textContent = 'Provjeravam dostupnost i kompatibilnost izvora…';
+      let conversionMessage = '';
+      try {
+        const sourceUrl = new URL(url, window.location.href);
+        const isLocalMov = sourceUrl.origin === window.location.origin &&
+          /^\/videos\/[^/]+\.mov$/i.test(sourceUrl.pathname);
+        if (isLocalMov) {
+          status.textContent = 'MOV datoteka je prepoznata. Pripremam MP4 pomoću FFmpeg-a…';
+          compatibility.textContent = 'Pretvaram MOV u MP4 na lokalnom računalu. Izvorna datoteka ostaje sačuvana.';
+          const response = await fetch('/api/convert', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: sourceUrl.href })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error(result.error || 'Lokalna pretvorba nije uspjela.');
+          url = new URL(result.url, window.location.href).href;
+          input.value = url;
+          conversionMessage = 'Uspješno: MOV → MP4 (' + result.filename + ').';
+        }
+      } catch (conversionError) {
+        status.textContent = 'Pretvorba nije uspjela: ' + (conversionError?.message || conversionError);
+        compatibility.textContent = 'Video nije pokrenut. Provjeri lokalni FFmpeg poslužitelj i pokušaj ponovno.';
+        return;
+      }
       if (inspectDirectMedia && formatMediaCheck) {
         const check = await inspectDirectMedia(url);
-        compatibility.textContent = formatMediaCheck(check);
+        compatibility.textContent = [conversionMessage, formatMediaCheck(check)].filter(Boolean).join(' ');
+      } else if (conversionMessage) {
+        compatibility.textContent = conversionMessage;
       }
       const player = createPlayer(mount, {
         url,
