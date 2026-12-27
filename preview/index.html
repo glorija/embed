@@ -56,6 +56,7 @@
     <label for="video-url">Poveznica na video</label>
     <div class="controls"><input id="video-url" type="url" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" placeholder="https://www.youtube.com/watch?v=…"><button id="load">Pokreni player</button></div>
     <div class="samples">
+      <button type="button" id="facebook-help-test">Facebook · priprema testa</button>
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="http://localhost:8080/videos/autogenic-training.mp4">Lokalni MP4 · test kompatibilnosti</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
@@ -144,6 +145,33 @@
   } catch (error) {
     status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
   }
+  function isFacebookVideoUrl(value) {
+    try {
+      const parsed = new URL(value);
+      const host = parsed.hostname.toLowerCase().replace(/^www\\./, '');
+      return host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.watch';
+    } catch { return false; }
+  }
+
+  function loadFacebookVideo(value) {
+    mount.innerHTML = '';
+    const frame = document.createElement('iframe');
+    const pluginUrl = new URL('https://www.facebook.com/plugins/video.php');
+    pluginUrl.searchParams.set('href', value);
+    pluginUrl.searchParams.set('show_text', 'false');
+    pluginUrl.searchParams.set('width', 'auto');
+    frame.src = pluginUrl.toString();
+    frame.title = 'Facebook video player';
+    frame.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+    frame.allowFullscreen = true;
+    frame.scrolling = 'no';
+    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;';
+    frame.addEventListener('load', () => { status.textContent = 'Facebook player je učitan. Provjeri može li se video reproducirati; javni pristup ovisi o postavkama objave.'; });
+    frame.addEventListener('error', () => { status.textContent = 'Facebook player se nije uspio učitati.'; });
+    mount.appendChild(frame);
+    status.textContent = 'Učitavam službeni Facebook video player…';
+  }
+
   async function load(url, rumbleMask = false) {
     if (!createPlayer) return;
     if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
@@ -156,6 +184,11 @@
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       compatibility.textContent = 'Provjeravam dostupnost i kompatibilnost izvora…';
+      if (isFacebookVideoUrl(url)) {
+        compatibility.textContent = 'Facebook video: koristi se službeni Facebook embed player. Video mora biti javno dostupan i dopuštati ugrađivanje.';
+        loadFacebookVideo(url);
+        return;
+      }
       let conversionMessage = '';
       try {
         const sourceUrl = new URL(url, window.location.href);
@@ -224,6 +257,11 @@
     frame.addEventListener('error', () => { status.textContent = 'Službeni DTube player se nije uspio učitati.'; });
     mount.appendChild(frame);
     input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
+  });
+  document.querySelector('#facebook-help-test').addEventListener('click', () => {
+    input.focus();
+    input.placeholder = 'Zalijepi javnu Facebook video poveznicu…';
+    status.textContent = 'Zalijepi poveznicu na javni Facebook video pa klikni Pokreni player.';
   });
   document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
