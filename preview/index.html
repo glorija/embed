@@ -26,6 +26,10 @@
     #player{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
+    #fallback{margin:12px 2px 0;padding:14px 16px;border:1px solid #6657c8;border-radius:12px;background:#211d3d;color:#e8e4ff}
+    #fallback[hidden]{display:none}
+    #fallback a{display:inline-block;margin-top:8px;color:#fff;background:#6554d8;padding:9px 14px;border-radius:9px;font-weight:700;text-decoration:none}
+    #fallback a:hover{filter:brightness(1.15)}
     .note{margin-top:20px;padding:14px 16px;border:1px solid #34465f;border-radius:12px;color:#bdcbe0;font-size:14px}
     .note strong{color:#fff}
     footer{margin-top:22px;color:#71839e;font-size:12px;text-align:center}
@@ -46,6 +50,7 @@
     </div>
     <div id="player" aria-label="Video player"></div>
     <p id="status" role="status">Učitavanje playera…</p>
+    <div id="fallback" role="status" hidden>Ovaj video ne dopušta reprodukciju na drugim web-stranicama. Možeš ga otvoriti izravno na YouTubeu.<br><a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">Otvori video na YouTubeu</a></div>
     <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere; DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
@@ -54,7 +59,30 @@
   const status = document.querySelector('#status');
   const input = document.querySelector('#video-url');
   const mount = document.querySelector('#player');
+  const fallback = document.querySelector('#fallback');
+  const youtubeLink = document.querySelector('#youtube-link');
   let createPlayer;
+
+  function getYouTubeWatchUrl(value) {
+    try {
+      const parsed = new URL(value);
+      const host = parsed.hostname.replace(/^www\\./, '').toLowerCase();
+      let id = '';
+      if (host === 'youtu.be') id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+        if (parsed.pathname === '/watch') id = parsed.searchParams.get('v') || '';
+        else if (/^\\/(shorts|embed|live)\\//.test(parsed.pathname)) id = parsed.pathname.split('/')[2] || '';
+      }
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : '';
+    } catch { return ''; }
+  }
+
+  function showYouTubeFallback(value) {
+    const watchUrl = getYouTubeWatchUrl(value);
+    if (!watchUrl) return;
+    youtubeLink.href = watchUrl;
+    fallback.hidden = false;
+  }
   try {
     ({ createPlayer } = await import('https://cdn.jsdelivr.net/gh/glorija/embed@integrate-universal-embed-player/vendor/universal-embed-player/src/index.js'));
     status.textContent = 'Player je učitan. Odaberi ogledni video ili zalijepi svoju poveznicu.';
@@ -66,6 +94,7 @@
     if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
     try {
       mount.innerHTML = '';
+      fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       const player = createPlayer(mount, {
         url,
@@ -74,7 +103,10 @@
         loadingSpinner: true,
         theme: { primaryColor: '#8b7cff', accentColor: '#ffffff', barBackground: 'rgba(10,15,28,.78)', barRadius: '12px' },
         onEvent: (event) => {
-          if (event.type === 'error') status.textContent = 'Greška: ' + (event.message || event.code || 'nepoznata greška');
+          if (event.type === 'error') {
+            status.textContent = 'Greška: ' + (event.message || event.code || 'nepoznata greška');
+            showYouTubeFallback(url);
+          }
           else if (event.type === 'ready') status.textContent = 'Player je spreman · izvor: ' + (event.provider || 'video');
           else if (event.type === 'play') status.textContent = 'Reprodukcija je pokrenuta.';
           else if (event.type === 'ended') status.textContent = 'Video je završio.';
