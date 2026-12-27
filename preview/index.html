@@ -28,7 +28,9 @@
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #player-frame.rumble-mask-test:before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:40px;background:#05080e;pointer-events:none}
     #player-frame.rumble-mask-test:after{content:"";position:absolute;z-index:5;right:0;bottom:0;width:128px;height:34px;background:#05080e;border-radius:8px 0 0 0;pointer-events:none}
-    #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}\n    #compatibility{margin:8px 2px 0;padding:11px 13px;border:1px solid #34465f;border-radius:10px;color:#cbd7e8;background:#0b1423;font-size:13px;overflow-wrap:anywhere}\n    #compatibility:empty{display:none}
+    #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
+    #compatibility{margin:8px 2px 0;padding:11px 13px;border:1px solid #34465f;border-radius:10px;color:#cbd7e8;background:#0b1423;font-size:13px;overflow-wrap:anywhere}
+    #compatibility:empty{display:none}
     #player-frame.telegram-post{aspect-ratio:auto;min-height:320px;height:auto;overflow:visible;background:transparent}
     #player-frame.telegram-post #player{position:relative;inset:auto;width:100%;height:auto;min-height:320px;overflow:visible}
     #player-frame.telegram-post .uep-telegram-post{min-height:320px}
@@ -54,7 +56,8 @@
     <label for="video-url">Poveznica na video</label>
     <div class="controls"><input id="video-url" type="url" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" placeholder="https://www.youtube.com/watch?v=…"><button id="load">Pokreni player</button></div>
     <div class="samples">
-      <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>\n      <button type="button" data-url="http://localhost:8080/videos/autogenic-training.mp4">Lokalni MP4 · test kompatibilnosti</button>
+      <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
+      <button type="button" data-url="http://localhost:8080/videos/autogenic-training.mp4">Lokalni MP4 · test kompatibilnosti</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
@@ -72,20 +75,24 @@
         </div>
       </div>
     </div>
-    <p id="status" role="status">Učitavanje playera…</p>\n    <p id="compatibility" role="status" aria-live="polite"></p>
+    <p id="status" role="status">Učitavanje playera…</p>
+    <p id="compatibility" role="status" aria-live="polite"></p>
     <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube koristi službeni play.d.tube player preko DTube oEmbed API-ja. Telegram koristi službeni Telegram post widget; kontrole i izgled objave ostaju Telegramovi. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
 </main>
 <script type="module">
-  const status = document.querySelector('#status');\n  const compatibility = document.querySelector('#compatibility');
+  const status = document.querySelector('#status');
+  const compatibility = document.querySelector('#compatibility');
   const input = document.querySelector('#video-url');
   const mount = document.querySelector('#player');
   const fallback = document.querySelector('#fallback');
   const youtubeLink = document.querySelector('#youtube-link');
   const fallbackTitle = document.querySelector('#fallback-title');
   const fallbackMessage = document.querySelector('#fallback-message');
-  let createPlayer;\n  let inspectDirectMedia;\n  let formatMediaCheck;
+  let createPlayer;
+  let inspectDirectMedia;
+  let formatMediaCheck;
 
   function getYouTubeWatchUrl(value) {
     try {
@@ -132,6 +139,7 @@
   }
   try {
     ({ createPlayer } = await import('./player.js'));
+    ({ inspectDirectMedia, formatMediaCheck } = await import('./media-compatibility.js'));
     status.textContent = 'Player je učitan. Odaberi ogledni video ili zalijepi svoju poveznicu.';
   } catch (error) {
     status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
@@ -147,6 +155,11 @@
       if (/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i.test(url)) playerFrame.classList.add("telegram-post");
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
+      compatibility.textContent = 'Provjeravam dostupnost i kompatibilnost izvora…';
+      if (inspectDirectMedia && formatMediaCheck) {
+        const check = await inspectDirectMedia(url);
+        compatibility.textContent = formatMediaCheck(check);
+      }
       const player = createPlayer(mount, {
         url,
         controls: true,
