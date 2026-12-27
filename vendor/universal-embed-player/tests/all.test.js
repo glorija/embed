@@ -640,6 +640,30 @@ test('rumble: rejects unrelated hosts and malformed embed paths', () => {
 
 
 // ---------------------------------------------------------------------------
+// Telegram — official public post widget
+// ---------------------------------------------------------------------------
+test('telegram: public post link resolves to official widget channel and message', () => {
+  const r = resolveSource('https://t.me/Beyond_theVisible/1223/1252');
+  assert.equal(r.provider, 'telegram');
+  assert.equal(r.type, 'iframe');
+  assert.equal(r.channel, 'Beyond_theVisible');
+  assert.equal(r.postId, '1252');
+  assert.equal(r.id, '1252');
+  assert.equal(r.stability, 'official-widget');
+});
+
+test('telegram: link without topic segment matches Telegram embed snippet', () => {
+  const r = resolveSource('https://t.me/Beyond_theVisible/1252');
+  assert.equal(r.channel, 'Beyond_theVisible');
+  assert.equal(r.postId, '1252');
+});
+
+test('telegram: rejects private/invalid paths and unrelated hosts', () => {
+  assert.equal(resolveSource('https://t.me/Beyond_theVisible'), null);
+  assert.equal(resolveSource('https://t.me/c/123456/1252'), null);
+  assert.equal(resolveSource('https://example.com/Beyond_theVisible/1252'), null);
+});
+// ---------------------------------------------------------------------------
 // DTube — current watch URL (experimental iframe fallback)
 // ---------------------------------------------------------------------------
 test('dtube: current /watch/ID URL resolves without guessing legacy author data', () => {
