@@ -52,19 +52,20 @@
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
+      <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
     </div>
     <div id="player-frame" aria-label="Video player">
       <div id="player"></div>
       <div id="fallback" role="status" hidden>
         <div class="fallback-content">
-          <strong>Ovaj video nije dostupan za reprodukciju na drugim web-stranicama.</strong>
-          <p>Vlasnik je ograničio ugrađenu reprodukciju. Video možeš pogledati izravno na YouTubeu.</p>
-          <a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">Otvori na YouTubeu ↗</a>
+          <strong id="fallback-title">Ovaj video nije dostupan za reprodukciju ovdje.</strong>
+          <p id="fallback-message">Možeš pokušati otvoriti video na izvornoj stranici.</p>
+          <a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">Otvori izvorni video ↗</a>
         </div>
       </div>
     </div>
     <p id="status" role="status">Učitavanje playera…</p>
-    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
+    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube je u eksperimentalnom testu preko svoje /watch/ poveznice; treba potvrditi dopušta li DTube prikaz u iframeu. Telegram još nije integriran. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
 </main>
@@ -74,6 +75,8 @@
   const mount = document.querySelector('#player');
   const fallback = document.querySelector('#fallback');
   const youtubeLink = document.querySelector('#youtube-link');
+  const fallbackTitle = document.querySelector('#fallback-title');
+  const fallbackMessage = document.querySelector('#fallback-message');
   let createPlayer;
 
   function getYouTubeWatchUrl(value) {
@@ -90,14 +93,37 @@
     } catch { return ''; }
   }
 
-  function showYouTubeFallback(value) {
-    const watchUrl = getYouTubeWatchUrl(value);
-    if (!watchUrl) return;
-    youtubeLink.href = watchUrl;
+  function showExternalFallback(value) {
+    let target = '';
+    let label = 'Otvori izvorni video ↗';
+    let title = 'Ovaj video nije dostupan za reprodukciju ovdje.';
+    let message = 'Možeš pokušati otvoriti video na izvornoj stranici.';
+    const youtubeUrl = getYouTubeWatchUrl(value);
+    if (youtubeUrl) {
+      target = youtubeUrl;
+      label = 'Otvori na YouTubeu ↗';
+      title = 'YouTube ne dopušta ugrađenu reprodukciju ovog videa.';
+      message = 'Video možeš pogledati izravno na YouTubeu.';
+    } else {
+      try {
+        const parsed = new URL(value);
+        if (parsed.hostname === 'd.tube' && /^\\/watch\\//.test(parsed.pathname)) {
+          target = parsed.toString();
+          title = 'DTube nije dopustio prikaz videa unutar našeg playera.';
+          message = 'Ovo je zasad eksperimentalno ugrađivanje. Video možeš otvoriti izravno na DTubeu.';
+          label = 'Otvori na DTubeu ↗';
+        }
+      } catch {}
+    }
+    if (!target) return;
+    youtubeLink.href = target;
+    youtubeLink.textContent = label;
+    fallbackTitle.textContent = title;
+    fallbackMessage.textContent = message;
     fallback.hidden = false;
   }
   try {
-    ({ createPlayer } = await import('https://cdn.jsdelivr.net/gh/glorija/embed@90e642c7c31074331aa08286fb3ccb074ab036f2/vendor/universal-embed-player/src/index.js'));
+    ({ createPlayer } = await import('https://cdn.jsdelivr.net/gh/glorija/embed@6d7a801580563766d3315b207fafbe983d420f51/vendor/universal-embed-player/src/index.js'));
     status.textContent = 'Player je učitan. Odaberi ogledni video ili zalijepi svoju poveznicu.';
   } catch (error) {
     status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
@@ -118,7 +144,7 @@
         onEvent: (event) => {
           if (event.type === 'error') {
             status.textContent = 'Greška: ' + (event.message || event.code || 'nepoznata greška');
-            showYouTubeFallback(url);
+            showExternalFallback(url);
           }
           else if (event.type === 'ready') status.textContent = 'Player je spreman · izvor: ' + (event.provider || 'video') + (event.provider === 'rumble' ? ' · Rumble upravlja vlastitim kontrolama.' : '');
           else if (event.type === 'play') status.textContent = 'Reprodukcija je pokrenuta.';
