@@ -637,3 +637,23 @@ test('rumble: rejects unrelated hosts and malformed embed paths', () => {
   assert.equal(resolveSource('https://example.com/embed/v7iehq2/?pub=4'), null);
   assert.equal(resolveSource('https://rumble.com/embed/%22%3E%3Cscript%3E'), null);
 });
+
+
+// ---------------------------------------------------------------------------
+// DTube — current watch URL (experimental iframe fallback)
+// ---------------------------------------------------------------------------
+test('dtube: current /watch/ID URL resolves without guessing legacy author data', () => {
+  const url = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
+  const r = resolveSource(url);
+  assert.equal(r.provider, 'dtube');
+  assert.equal(r.type, 'iframe');
+  assert.equal(r.id, '6vehKX6Eadm1oiatXATGwv');
+  assert.equal(r.embedUrl, url);
+  assert.equal(r.stability, 'experimental');
+});
+
+test('dtube: rejects legacy, malformed, and unrelated URLs', () => {
+  assert.equal(resolveSource('https://d.tube/#!/author/permlink'), null);
+  assert.equal(resolveSource('https://d.tube/watch/short'), null);
+  assert.equal(resolveSource('https://example.com/watch/6vehKX6Eadm1oiatXATGwv'), null);
+});
