@@ -108,7 +108,7 @@ async function handleRumbleOembed(req, res, requestUrl) {
   try { videoUrl = new URL(rawUrl); } catch { return sendJson(res, 400, { error: 'Neispravna Rumble poveznica.' }); }
   const host = videoUrl.hostname.toLowerCase();
   if (videoUrl.protocol !== 'https:' || !(host === 'rumble.com' || host.endsWith('.rumble.com')) ||
-      !/^\\/v[^/]+(?:-[^/]*)?\\.html$/i.test(videoUrl.pathname)) {
+      !/^\/v[^/]+(?:-[^/]*)?\\.html$/i.test(videoUrl.pathname)) {
     return sendJson(res, 400, { error: 'Dopuštene su samo javne Rumble video poveznice.' });
   }
   try {
@@ -117,11 +117,11 @@ async function handleRumbleOembed(req, res, requestUrl) {
     const response = await fetch(endpoint, { headers: { 'User-Agent': 'Mozilla/5.0 VideoPrevoditelj/1.0', 'Accept': 'application/json' } });
     if (!response.ok) throw new Error('Rumble oEmbed odgovorio je statusom ' + response.status + '.');
     const data = await response.json();
-    const match = String(data.html || '').match(/<iframe\\b[^>]*\\bsrc=["']([^"']+)["']/i);
+    const match = String(data.html || '').match(/<iframe\b[^>]*\bsrc=["']([^"']+)["']/i);
     if (!match) throw new Error('Rumble nije vratio adresu ugrađenog playera za ovaj video.');
     const embedUrl = new URL(match[1].replace(/&amp;/g, '&'));
     if (embedUrl.protocol !== 'https:' || !['rumble.com', 'www.rumble.com'].includes(embedUrl.hostname.toLowerCase()) ||
-        !/^\\/embed\\//.test(embedUrl.pathname)) {
+        !/^\/embed\//.test(embedUrl.pathname)) {
       throw new Error('Rumble je vratio neočekivanu adresu playera.');
     }
     return sendJson(res, 200, {
