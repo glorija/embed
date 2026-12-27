@@ -159,7 +159,7 @@
     const pluginUrl = new URL('https://www.facebook.com/plugins/video.php');
     pluginUrl.searchParams.set('href', value);
     pluginUrl.searchParams.set('show_text', 'false');
-    pluginUrl.searchParams.set('width', 'auto');
+    pluginUrl.searchParams.set('width', '560');
     frame.src = pluginUrl.toString();
     frame.title = 'Facebook video player';
     frame.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
