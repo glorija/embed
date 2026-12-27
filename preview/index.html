@@ -205,7 +205,7 @@
     try {
       const parsed = new URL(value);
       return ['rumble.com', 'www.rumble.com'].includes(parsed.hostname.toLowerCase()) &&
-        /^\\/v[^/]+(?:-[^/]*)?\\.html$/i.test(parsed.pathname);
+        /^\/v[^/]+(?:-[^/]*)?\\.html$/i.test(parsed.pathname);
     } catch { return false; }
   }
 
