@@ -61,15 +61,11 @@
     <label for="video-url">Poveznica na video</label>
     <div class="controls"><input id="video-url" type="url" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" placeholder="https://www.youtube.com/watch?v=…"><button id="load">Pokreni player</button></div>
     <div class="samples">
-      <button type="button" id="facebook-help-test">Facebook · priprema testa</button>
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="http://localhost:8080/videos/autogenic-training.mp4">Lokalni MP4 · test kompatibilnosti</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
-      <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
-      <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
       <button type="button" id="dtube-legacy-test">DTube službeni player · test</button>
-      <button type="button" data-url="https://t.me/Beyond_theVisible/1223/1252">Telegram testna objava</button>
     </div>
     <label id="video-format-control" for="video-format">Format prikaza videa
       <select id="video-format">
@@ -315,11 +311,6 @@
     input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
   });
   document.querySelector('#video-format').addEventListener('change', applyVideoFormat);
-  document.querySelector('#facebook-help-test').addEventListener('click', () => {
-    input.focus();
-    input.placeholder = 'Zalijepi javnu Facebook video poveznicu…';
-    status.textContent = 'Zalijepi poveznicu na javni Facebook video pa klikni Pokreni player.';
-  });
   document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
   document.querySelectorAll('[data-url]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.url; load(input.value, button.dataset.rumbleMask === "true"); }));
