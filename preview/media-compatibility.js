@@ -10,7 +10,7 @@ const DIRECT_TYPES = {
 const HOSTS = [
   { test: h => /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(h), name: 'YouTube', mode: 'platform' },
   { test: h => /(^|\.)vimeo\.com$/.test(h), name: 'Vimeo', mode: 'platform' },
-  { test: h => /(^|\\.)facebook\\.com$/.test(h) || h === 'fb.watch', name: 'Facebook', mode: 'platform' },
+  { test: h => /(^|\.)facebook\.com$/.test(h) || h === 'fb.watch', name: 'Facebook', mode: 'platform' },
   { test: h => h === 't.me' || h === 'telegram.me', name: 'Telegram', mode: 'platform' },
   { test: h => h === 'd.tube' || h === 'play.d.tube', name: 'DTube', mode: 'platform' },
   { test: h => h === 'rumble.com', name: 'Rumble', mode: 'platform' },
