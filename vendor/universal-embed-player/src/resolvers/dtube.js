@@ -16,10 +16,10 @@ export function resolve(url) {
     return null;
   }
 
-  const host = parsed.hostname.replace(/^www\\./, '').toLowerCase();
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
   if (host !== 'd.tube') return null;
 
-  const match = parsed.pathname.match(/^\\/watch\\/([^/]+)\\/?$/);
+  const match = parsed.pathname.match(/^\/watch\/([^/]+)\/?$/);
   if (!match || !D_TUBE_ID_RE.test(match[1])) return null;
 
   return {
