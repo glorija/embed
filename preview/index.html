@@ -66,12 +66,12 @@
   function getYouTubeWatchUrl(value) {
     try {
       const parsed = new URL(value);
-      const host = parsed.hostname.replace(/^www\\./, '').toLowerCase();
+      const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
       let id = '';
       if (host === 'youtu.be') id = parsed.pathname.split('/').filter(Boolean)[0] || '';
       else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
         if (parsed.pathname === '/watch') id = parsed.searchParams.get('v') || '';
-        else if (/^\\/(shorts|embed|live)\\//.test(parsed.pathname)) id = parsed.pathname.split('/')[2] || '';
+        else if (/^\/(shorts|embed|live)\//.test(parsed.pathname)) id = parsed.pathname.split('/')[2] || '';
       }
       return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : '';
     } catch { return ''; }
