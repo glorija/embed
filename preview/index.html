@@ -201,6 +201,44 @@
     else setPlayerAspectRatio(detectedAspectRatio, 1);
   }
 
+  function isRumblePageUrl(value) {
+    try {
+      const parsed = new URL(value);
+      return ['rumble.com', 'www.rumble.com'].includes(parsed.hostname.toLowerCase()) &&
+        /^\\/v[^/]+(?:-[^/]*)?\\.html$/i.test(parsed.pathname);
+    } catch { return false; }
+  }
+
+  async function loadRumbleVideo(value) {
+    status.textContent = 'Dohvaćam službenu Rumble embed poveznicu…';
+    compatibility.textContent = 'Rumbleov službeni oEmbed servis priprema adresu playera.';
+    const response = await fetch('/api/rumble-oembed?url=' + encodeURIComponent(value));
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || 'Rumble player nije pronađen.');
+    const ratioWidth = Number(result.width) || 16;
+    const ratioHeight = Number(result.height) || 9;
+    detectedAspectRatio = ratioWidth / ratioHeight;
+    if (document.querySelector('#video-format').value === 'auto') applyVideoFormat();
+    mount.innerHTML = '';
+    dropOverlay.hidden = true;
+    const frame = document.createElement('iframe');
+    frame.src = result.embedUrl;
+    frame.title = result.title || 'Rumble video player';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; web-share';
+    frame.allowFullscreen = true;
+    frame.scrolling = 'no';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;';
+    frame.addEventListener('load', () => {
+      status.textContent = 'Službeni Rumble player je učitan. Reprodukcijom i kontrolama upravlja Rumble.';
+    });
+    frame.addEventListener('error', () => {
+      status.textContent = 'Rumble player se nije uspio učitati.';
+    });
+    mount.appendChild(frame);
+    compatibility.textContent = 'Rumble · ' + ratioWidth + '×' + ratioHeight + ' · omjer prikaza preuzet je iz oEmbed podataka.';
+  }
+
   function loadFacebookVideo(value) {
     const playerFrame = document.querySelector('#player-frame');
     document.querySelector('#video-format-control').style.display = 'flex';
@@ -246,6 +284,10 @@
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       compatibility.textContent = 'Provjeravam dostupnost i kompatibilnost izvora…';
+      if (isRumblePageUrl(url)) {
+        await loadRumbleVideo(url);
+        return;
+      }
       if (isFacebookVideoUrl(url)) {
         compatibility.textContent = 'Facebook video: koristi se službeni Facebook embed player. Video mora biti javno dostupan i dopuštati ugrađivanje.';
         loadFacebookVideo(url);
