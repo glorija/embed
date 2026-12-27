@@ -51,6 +51,39 @@ function createDefaultIframe(resolvedSource, options, protocol) {
 }
 
 export async function createIframeEngine(container, resolvedSource, options, emitter) {
+  if (resolvedSource.provider === 'telegram') {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'uep-telegram-post';
+    wrapper.style.width = '100%';
+    wrapper.style.minHeight = '240px';
+    wrapper.style.height = 'auto';
+    wrapper.style.overflow = 'visible';
+    container.append(wrapper);
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://telegram.org/js/telegram-widget.js?24';
+    script.setAttribute('data-telegram-post', resolvedSource.channel + '/' + resolvedSource.postId);
+    script.setAttribute('data-width', '100%');
+    script.addEventListener('load', () => emitter.emit('ready'), { once: true });
+    script.addEventListener('error', () => emitter.emit('error', {
+      code: 'TELEGRAM_WIDGET_LOAD_FAILED',
+      message: 'Telegram widget se nije uspio učitati.',
+      provider: 'telegram',
+    }), { once: true });
+    wrapper.append(script);
+
+    return {
+      mediaElement: wrapper,
+      controllable: false,
+      play: () => {},
+      pause: () => {},
+      seekTo: () => {},
+      setVolume: () => {},
+      setPlaybackRate: () => {},
+      destroy: () => wrapper.remove(),
+    };
+  }
   const protocol = PROTOCOLS[resolvedSource.provider] ?? null;
 
   
