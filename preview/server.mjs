@@ -13,8 +13,11 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
   '.mov': 'video/quicktime',
   '.webm': 'video/webm',
+  '.ogv': 'video/ogg',
+  '.ogg': 'audio/ogg',
   '.m3u8': 'application/vnd.apple.mpegurl',
   '.mpd': 'application/dash+xml',
   '.svg': 'image/svg+xml',
@@ -53,6 +56,50 @@ async function convertMov(source, destination) {
     }
   }
   await fs.promises.rename(temp, destination);
+}
+
+
+async function handleUpload(req, res, requestUrl) {
+  const rawName = requestUrl.searchParams.get('filename') || 'video';
+  const baseName = path.basename(rawName).replace(/[^a-zA-Z0-9._ -]/g, '_').trim();
+  const ext = path.extname(baseName).toLowerCase();
+  const allowed = new Set(['.mp4', '.mov', '.webm', '.m4v', '.ogv', '.ogg']);
+  if (!allowed.has(ext)) return sendJson(res, 415, { error: 'Podržani su MP4, MOV, WebM, M4V, OGV i OGG.' });
+  const safeStem = path.basename(baseName, ext).slice(0, 100) || 'video';
+  const filename = safeStem + '-' + Date.now() + ext;
+  const destination = path.join(ROOT, 'videos', filename);
+  const temporary = destination + '.uploading';
+  const maxBytes = 2 * 1024 * 1024 * 1024;
+  const declaredLength = Number(req.headers['content-length'] || 0);
+  if (declaredLength > maxBytes) return sendJson(res, 413, { error: 'Datoteka je veća od dopuštenih 2 GB.' });
+  let total = 0;
+  const output = fs.createWriteStream(temporary, { flags: 'wx' });
+  try {
+    for await (const chunk of req) {
+      total += chunk.length;
+      if (total > maxBytes) throw new Error('Datoteka je veća od dopuštenih 2 GB.');
+      if (!output.write(chunk)) await new Promise((resolve, reject) => {
+        output.once('drain', resolve);
+        output.once('error', reject);
+      });
+    }
+    await new Promise((resolve, reject) => {
+      output.once('error', reject);
+      output.end(resolve);
+    });
+    if (!total) throw new Error('Odabrana datoteka je prazna.');
+    await fs.promises.rename(temporary, destination);
+    sendJson(res, 200, {
+      ok: true,
+      url: '/videos/' + encodeURIComponent(filename),
+      filename,
+      bytes: total
+    });
+  } catch (error) {
+    output.destroy();
+    try { await fs.promises.unlink(temporary); } catch {}
+    sendJson(res, 400, { error: 'Prijenos datoteke nije uspio. ' + error.message });
+  }
 }
 
 async function handleConvert(req, res) {
@@ -97,6 +144,7 @@ async function handleConvert(req, res) {
 
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url, 'http://' + HOST + ':' + PORT);
+  if (req.method === 'POST' && requestUrl.pathname === '/api/upload') return handleUpload(req, res, requestUrl);
   if (req.method === 'POST' && requestUrl.pathname === '/api/convert') return handleConvert(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD, POST' }); return res.end('Method Not Allowed');
