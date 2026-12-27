@@ -8,8 +8,8 @@ const DIRECT_TYPES = {
 };
 
 const HOSTS = [
-  { test: h => /(^|\\.)youtube\\.com$|(^|\\.)youtu\\.be$/.test(h), name: 'YouTube', mode: 'platform' },
-  { test: h => /(^|\\.)vimeo\\.com$/.test(h), name: 'Vimeo', mode: 'platform' },
+  { test: h => /(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(h), name: 'YouTube', mode: 'platform' },
+  { test: h => /(^|\.)vimeo\.com$/.test(h), name: 'Vimeo', mode: 'platform' },
   { test: h => h === 't.me' || h === 'telegram.me', name: 'Telegram', mode: 'platform' },
   { test: h => h === 'd.tube' || h === 'play.d.tube', name: 'DTube', mode: 'platform' },
   { test: h => h === 'rumble.com', name: 'Rumble', mode: 'platform' },
@@ -24,7 +24,7 @@ export function classifyMediaUrl(value) {
     return { platform: 'Nepoznata poveznica', kind: 'invalid', message: 'Poveznica nije valjana HTTP/HTTPS adresa.' };
   }
 
-  const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
   const provider = HOSTS.find(item => item.test(host));
   if (provider) {
     return {
@@ -34,7 +34,7 @@ export function classifyMediaUrl(value) {
     };
   }
 
-  const extension = url.pathname.match(/\\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  const extension = url.pathname.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
   if (['m3u8', 'mpd'].includes(extension)) {
     return {
       platform: 'Izravni streaming',
