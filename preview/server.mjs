@@ -102,6 +102,40 @@ async function handleUpload(req, res, requestUrl) {
   }
 }
 
+async function handleRumbleOembed(req, res, requestUrl) {
+  const rawUrl = requestUrl.searchParams.get('url') || '';
+  let videoUrl;
+  try { videoUrl = new URL(rawUrl); } catch { return sendJson(res, 400, { error: 'Neispravna Rumble poveznica.' }); }
+  const host = videoUrl.hostname.toLowerCase();
+  if (videoUrl.protocol !== 'https:' || !(host === 'rumble.com' || host.endsWith('.rumble.com')) ||
+      !/^\\/v[^/]+(?:-[^/]*)?\\.html$/i.test(videoUrl.pathname)) {
+    return sendJson(res, 400, { error: 'Dopuštene su samo javne Rumble video poveznice.' });
+  }
+  try {
+    const endpoint = new URL('https://rumble.com/api/Media/oembed.json');
+    endpoint.searchParams.set('url', videoUrl.href);
+    const response = await fetch(endpoint, { headers: { 'User-Agent': 'Mozilla/5.0 VideoPrevoditelj/1.0', 'Accept': 'application/json' } });
+    if (!response.ok) throw new Error('Rumble oEmbed odgovorio je statusom ' + response.status + '.');
+    const data = await response.json();
+    const match = String(data.html || '').match(/<iframe\\b[^>]*\\bsrc=["']([^"']+)["']/i);
+    if (!match) throw new Error('Rumble nije vratio adresu ugrađenog playera za ovaj video.');
+    const embedUrl = new URL(match[1].replace(/&amp;/g, '&'));
+    if (embedUrl.protocol !== 'https:' || !['rumble.com', 'www.rumble.com'].includes(embedUrl.hostname.toLowerCase()) ||
+        !/^\\/embed\\//.test(embedUrl.pathname)) {
+      throw new Error('Rumble je vratio neočekivanu adresu playera.');
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      embedUrl: embedUrl.href,
+      title: String(data.title || 'Rumble video'),
+      width: Number(data.width) || 16,
+      height: Number(data.height) || 9
+    });
+  } catch (error) {
+    return sendJson(res, 502, { error: 'Ne mogu dohvatiti službeni Rumble player. ' + error.message });
+  }
+}
+
 async function handleConvert(req, res) {
   let body = '';
   for await (const chunk of req) {
@@ -145,6 +179,7 @@ async function handleConvert(req, res) {
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url, 'http://' + HOST + ':' + PORT);
   if (req.method === 'POST' && requestUrl.pathname === '/api/upload') return handleUpload(req, res, requestUrl);
+  if (req.method === 'GET' && requestUrl.pathname === '/api/rumble-oembed') return handleRumbleOembed(req, res, requestUrl);
   if (req.method === 'POST' && requestUrl.pathname === '/api/convert') return handleConvert(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD, POST' }); return res.end('Method Not Allowed');
