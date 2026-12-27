@@ -51,6 +51,7 @@
     <div class="samples">
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
+      <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
     </div>
     <div id="player-frame" aria-label="Video player">
       <div id="player"></div>
@@ -63,7 +64,7 @@
       </div>
     </div>
     <p id="status" role="status">Učitavanje playera…</p>
-    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere; DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
+    <div class="note"><strong>Napomena:</strong> ovo je test izvornog Universal Embed Playera. YouTube i Vimeo imaju adaptere. Rumble se učitava preko službene iframe poveznice (kontrole ostaju u Rumble playeru). DTube i Telegram još nisu integrirani. Izgled i reprodukciju treba potvrditi u stvarnom pregledniku.</div>
   </section>
   <footer>Odvojena razvojna stranica · ne mijenja produkciju ni postojeći DTube embed.</footer>
 </main>
@@ -119,7 +120,7 @@
             status.textContent = 'Greška: ' + (event.message || event.code || 'nepoznata greška');
             showYouTubeFallback(url);
           }
-          else if (event.type === 'ready') status.textContent = 'Player je spreman · izvor: ' + (event.provider || 'video');
+          else if (event.type === 'ready') status.textContent = 'Player je spreman · izvor: ' + (event.provider || 'video') + (event.provider === 'rumble' ? ' · Rumble upravlja vlastitim kontrolama.' : '');
           else if (event.type === 'play') status.textContent = 'Reprodukcija je pokrenuta.';
           else if (event.type === 'ended') status.textContent = 'Video je završio.';
         }
