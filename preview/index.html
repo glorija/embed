@@ -26,6 +26,8 @@
     #player-frame{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
     #player{position:absolute;inset:0;width:100%;height:100%}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
+    #player-frame.rumble-mask-test:before{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:34px;background:linear-gradient(180deg,#05080e 0%,rgba(5,8,14,.96) 78%,rgba(5,8,14,0) 100%);pointer-events:none}
+    #player-frame.rumble-mask-test:after{content:"";position:absolute;z-index:5;right:0;bottom:0;width:92px;height:29px;background:#05080e;border-radius:8px 0 0 0;pointer-events:none}
     #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
     #fallback{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 35%,#30265a 0,transparent 58%),#090d16;color:#f4f1ff;text-align:center}
     #fallback[hidden]{display:none}
@@ -52,6 +54,7 @@
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
       <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4">Rumble testni video</button>
+      <button type="button" data-url="https://rumble.com/embed/v7iehq2/?pub=4" data-rumble-mask="true">Rumble čišći prikaz · test</button>
       <button type="button" data-url="https://d.tube/watch/6vehKX6Eadm1oiatXATGwv">DTube testni video</button>
     </div>
     <div id="player-frame" aria-label="Video player">
@@ -128,11 +131,12 @@
   } catch (error) {
     status.textContent = 'Greška pri učitavanju playera: ' + (error?.message || error);
   }
-  function load(url) {
+  function load(url, rumbleMask = false) {
     if (!createPlayer) return;
     if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
     try {
       mount.innerHTML = '';
+      document.querySelector("#player-frame").classList.toggle("rumble-mask-test", rumbleMask && /^https?:\/\/rumble\.com\/embed\//i.test(url));
       fallback.hidden = true;
       status.textContent = 'Priprema playera…';
       const player = createPlayer(mount, {
@@ -158,7 +162,7 @@
   }
   document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
-  document.querySelectorAll('[data-url]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.url; load(input.value); }));
+  document.querySelectorAll('[data-url]').forEach(button => button.addEventListener('click', () => { input.value = button.dataset.url; load(input.value, button.dataset.rumbleMask === "true"); }));
   if (createPlayer) load(input.value.trim());
 </script>
 </body>
