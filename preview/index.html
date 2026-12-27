@@ -24,6 +24,13 @@
     .samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
     .samples button{background:#263650;border:1px solid #3b4e6b;padding:7px 11px;font-size:13px}
     #player-frame{width:100%;aspect-ratio:var(--player-aspect-ratio,16/9);background:#05080e;border-radius:13px;overflow:hidden;position:relative}
+    #player-frame.drop-active{outline:3px solid var(--accent);outline-offset:4px}
+    #drop-overlay{position:absolute;inset:12px;z-index:3;display:grid;place-content:center;justify-items:center;gap:10px;padding:20px;border:2px dashed #7185a5;border-radius:12px;background:rgba(13,22,38,.88);text-align:center;color:#eef3fb;pointer-events:none}
+    #drop-overlay[hidden]{display:none}
+    #drop-overlay strong{font-size:clamp(16px,2.4vw,22px)}
+    #drop-overlay span{font-size:13px;color:var(--muted)}
+    #choose-video{pointer-events:auto;background:#34496a;border:1px solid #536a8e;padding:9px 14px;font-size:14px}
+    #file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
     /* Shared format control: manual ratios apply to every supported source; Auto uses file metadata when available. */
     #video-format-control{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:14px}
     #video-format-control select{background:#0b1423;border:1px solid #34465f;border-radius:9px;color:#fff;padding:9px 12px;font:inherit}
@@ -78,6 +85,12 @@
       <small>Automatski očitava dimenzije izravnih video-datoteka; kod vanjskih platformi početno koristi 16:9.</small>
     </label>
     <div id="player-frame" aria-label="Video player">
+      <div id="drop-overlay">
+        <strong>Povuci i ispusti video ovdje</strong>
+        <span>MP4 · MOV · WebM · M4V · OGV</span>
+        <button type="button" id="choose-video">Ili odaberi datoteku</button>
+      </div>
+      <input id="file-input" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.ogv,.ogg">
       <div id="player"></div>
       <div id="fallback" role="status" hidden>
         <div class="fallback-content">
@@ -106,6 +119,9 @@
   let inspectDirectMedia;
   let formatMediaCheck;
   let detectedAspectRatio = 16 / 9;
+  const playerFrameElement = document.querySelector("#player-frame");
+  const dropOverlay = document.querySelector("#drop-overlay");
+  const fileInput = document.querySelector("#file-input");
 
   function getYouTubeWatchUrl(value) {
     try {
@@ -191,6 +207,7 @@
     applyVideoFormat();
     playerFrame.classList.remove('telegram-post', 'rumble-mask-test');
     mount.innerHTML = '';
+    dropOverlay.hidden = true;
     const frame = document.createElement('iframe');
     const pluginUrl = new URL('https://www.facebook.com/plugins/video.php');
     pluginUrl.searchParams.set('href', value);
@@ -213,6 +230,7 @@
     if (!url) { status.textContent = 'Unesi poveznicu na video.'; return; }
     try {
       mount.innerHTML = '';
+      dropOverlay.hidden = true;
       const playerFrame = document.querySelector("#player-frame");
       playerFrame.classList.remove("telegram-post", "ratio-portrait");
       detectedAspectRatio = 16 / 9;
@@ -291,6 +309,7 @@
   document.querySelector('#dtube-legacy-test').addEventListener('click', () => {
     const dtubePlayerUrl = 'https://play.d.tube/?v=2ffb57f4-b6aa-4a3c-9912-1b74a334662d';
     mount.innerHTML = '';
+    dropOverlay.hidden = true;
     const playerFrame = document.querySelector('#player-frame');
     playerFrame.classList.remove('rumble-mask-test', 'telegram-post');
     document.querySelector('#video-format-control').style.display = 'flex';
@@ -310,6 +329,60 @@
     mount.appendChild(frame);
     input.value = 'https://d.tube/watch/6vehKX6Eadm1oiatXATGwv';
   });
+  async function uploadAndPlay(file) {
+    if (!file) return;
+    if (!/\.(mp4|mov|webm|m4v|ogv|ogg)$/i.test(file.name)) {
+      status.textContent = 'Nepodržana vrsta datoteke. Odaberi MP4, MOV, WebM, M4V ili OGV.';
+      return;
+    }
+    fallback.hidden = true;
+    dropOverlay.hidden = true;
+    status.textContent = 'Prenosim datoteku na lokalni testni player…';
+    compatibility.textContent = 'Datoteka se sprema u mapu preview/videos. Veće datoteke mogu zahtijevati više vremena.';
+    try {
+      const response = await fetch('/api/upload?filename=' + encodeURIComponent(file.name), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Prijenos datoteke nije uspio.');
+      const mediaUrl = new URL(result.url, window.location.href).href;
+      input.value = mediaUrl;
+      status.textContent = 'Datoteka je prenesena. Pripremam reprodukciju…';
+      await load(mediaUrl);
+    } catch (error) {
+      dropOverlay.hidden = false;
+      status.textContent = 'Greška pri prijenosu: ' + (error?.message || error);
+      compatibility.textContent = 'Provjeri radi li lokalni testni poslužitelj i pokušaj ponovno.';
+    }
+  }
+
+  document.querySelector('#choose-video').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file) uploadAndPlay(file);
+    fileInput.value = '';
+  });
+  for (const eventName of ['dragenter', 'dragover']) {
+    playerFrameElement.addEventListener(eventName, event => {
+      event.preventDefault();
+      playerFrameElement.classList.add('drop-active');
+    });
+  }
+  for (const eventName of ['dragleave', 'dragend']) {
+    playerFrameElement.addEventListener(eventName, event => {
+      event.preventDefault();
+      if (!playerFrameElement.contains(event.relatedTarget)) playerFrameElement.classList.remove('drop-active');
+    });
+  }
+  playerFrameElement.addEventListener('drop', event => {
+    event.preventDefault();
+    playerFrameElement.classList.remove('drop-active');
+    const file = event.dataTransfer?.files?.[0];
+    if (file) uploadAndPlay(file);
+  });
+
   document.querySelector('#video-format').addEventListener('change', applyVideoFormat);
   document.querySelector('#load').addEventListener('click', () => load(input.value.trim()));
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(input.value.trim()); });
