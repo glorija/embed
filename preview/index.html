@@ -23,10 +23,11 @@
     button:hover{filter:brightness(1.12)}
     .samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
     .samples button{background:#263650;border:1px solid #3b4e6b;padding:7px 11px;font-size:13px}
-    #player{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
+    #player-frame{width:100%;aspect-ratio:16/9;background:#05080e;border-radius:13px;overflow:hidden;position:relative}
+    #player{position:absolute;inset:0;width:100%;height:100%}
     #player:empty:after{content:"Player će se prikazati ovdje";position:absolute;inset:0;display:grid;place-items:center;color:#8fa1ba}
     #status{min-height:24px;color:var(--muted);font-size:14px;margin:12px 2px 0;overflow-wrap:anywhere}
-    #fallback{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 35%,#30265a 0,transparent 58%),#090d16;color:#f4f1ff;text-align:center}
+    #fallback{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 35%,#30265a 0,transparent 58%),#090d16;color:#f4f1ff;text-align:center}
     #fallback[hidden]{display:none}
     .fallback-content{width:min(100%,520px)}
     .fallback-content strong{font-size:clamp(18px,3vw,25px);line-height:1.25}
@@ -51,7 +52,8 @@
       <button type="button" data-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">YouTube ogledni video</button>
       <button type="button" data-url="https://vimeo.com/76979871">Vimeo ogledni video</button>
     </div>
-    <div id="player" aria-label="Video player">
+    <div id="player-frame" aria-label="Video player">
+      <div id="player"></div>
       <div id="fallback" role="status" hidden>
         <div class="fallback-content">
           <strong>Ovaj video nije dostupan za reprodukciju na drugim web-stranicama.</strong>
