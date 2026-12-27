@@ -107,7 +107,7 @@
     } else {
       try {
         const parsed = new URL(value);
-        if (parsed.hostname === 'd.tube' && /^\\/watch\\//.test(parsed.pathname)) {
+        if (parsed.hostname === 'd.tube' && /^\/watch\//.test(parsed.pathname)) {
           target = parsed.toString();
           title = 'DTube nije dopustio prikaz videa unutar našeg playera.';
           message = 'Ovo je zasad eksperimentalno ugrađivanje. Video možeš otvoriti izravno na DTubeu.';
